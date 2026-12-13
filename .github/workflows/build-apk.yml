@@ -308,16 +308,16 @@ jobs:
 
                 for m in re.finditer(r'(?:compileSdk|compileSdkVersion)\s*(?:=|\(|\s)\s*["\']?(?:android-)?(\d{2})\b', txt):
                   v = int(m.group(1))
-                  if 21 <= v <= 36:
+                  if 21 <= v <= 39:
                     sdks.add(str(v))
                 for m in re.finditer(r'compileSdk\s*\{[^}]*?\brelease\(\s*(\d{2})\s*\)', txt, re.S):
                   v = int(m.group(1))
-                  if 21 <= v <= 36:
+                  if 21 <= v <= 39:
                     sdks.add(str(v))
                 if fn.endswith('.toml'):
                   for m in re.finditer(r'(?i)(?:compileSdk|compile-sdk|compile_sdk)\s*=\s*["\']?(\d{2})\b', txt):
                     v = int(m.group(1))
-                    if 21 <= v <= 36:
+                    if 21 <= v <= 39:
                       sdks.add(str(v))
 
                 for m in re.finditer(r'buildToolsVersion\s*(?:=|\(|\s)\s*["\'](\d+\.\d+\.\d+)["\']', txt):
@@ -426,15 +426,11 @@ jobs:
 
           { yes || true; } | "$SDKMGR" --sdk_root="$SDK_ROOT" --licenses > /dev/null 2>&1 || true
           IFS=',' read -ra SDKS <<< "${{ steps.toolchain.outputs.sdks }}"
-          PKGS=("platform-tools" "build-tools;34.0.0" "build-tools;35.0.0" "build-tools;36.0.0")
-          for pkg in "${PKGS[@]}"; do
-            { yes || true; } | "$SDKMGR" --sdk_root="$SDK_ROOT" "$pkg" || true
-          done
+          PKGS=("platform-tools" "build-tools;34.0.0" "build-tools;35.0.0")
           for v in "${SDKS[@]}"; do
-            if [ -n "$v" ]; then
-              { yes || true; } | "$SDKMGR" --sdk_root="$SDK_ROOT" "platforms;android-$v" || true
-            fi
+            [ -n "$v" ] && PKGS+=("platforms;android-$v")
           done
+          { yes || true; } | "$SDKMGR" --sdk_root="$SDK_ROOT" "${PKGS[@]}"
 
           if [ -n "${{ steps.toolchain.outputs.build_tools }}" ]; then
             IFS=',' read -ra BTS <<< "${{ steps.toolchain.outputs.build_tools }}"
